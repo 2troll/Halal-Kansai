@@ -28,6 +28,123 @@
            color:var(--dim); font-size:.86rem; }
   a { color:var(--gold); }
 </style>
+<style data-toque="Halal-Kansai">a,button,[role=button],summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}@media (max-width:720px){.btn,.btn2,.btn-sec,.mr-btn{min-height:44px}}@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}@keyframes tq-v{to{opacity:0;transform:scale(1.08)}}@keyframes tq-n{from{opacity:0;transform:scale(.94)}}::view-transition-old(root){animation:tq-v .3s ease both}::view-transition-new(root){animation:tq-n .36s cubic-bezier(.2,.7,.2,1) both;mix-blend-mode:normal}}</style>
+<script data-e="abanico">
+// Botones con vida en el teléfono. Cada web usa su efecto: <script src="toque.js" data-e="onda" defer>.
+// No cambia el HTML de los botones: el efecto se pinta en una capa aparte que se quita sola,
+// así vale igual para páginas estáticas, React y mapas. Nunca retrasa el enlace.
+(() => {
+  const yo = document.currentScript, E = (yo && yo.dataset.e) || 'onda'
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return
+  const R = Math.random, sale = 'cubic-bezier(.2,.7,.2,1)'
+  const pieza = (o, css, k, t, d = 0) => {
+    const e = document.createElement('i')
+    e.style.cssText = 'position:absolute;display:block;' + css
+    o.append(e)
+    e.animate(k, { duration: t, delay: d, easing: sale, fill: 'both' })
+    return e
+  }
+  const cruza = (o, w, h, c, ancho, op, t, d) => pieza(o, `top:-60%;height:220%;left:0;width:${ancho}px;opacity:${op};background:linear-gradient(90deg,transparent,${c},transparent)`, [{ transform: `translateX(${-ancho * 1.5}px) rotate(18deg)` }, { transform: `translateX(${w + ancho}px) rotate(18deg)` }], t, d)
+  const disco = (o, x, y, r, css, k, t, d) => pieza(o, `left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;` + css, k, t, d)
+  const crece = [{ transform: 'scale(0)', opacity: 0.5 }, { transform: 'scale(1)', opacity: 0 }]
+  // fuera: el efecto puede salirse del botón. c = color del texto del botón, b = color de su fondo.
+  const EFECTOS = {
+    onda: (o, { x, y, w, h, c }) => disco(o, x, y, Math.hypot(Math.max(x, w - x), h), `background:${c}`, crece, 620),
+    ola: (o, { x, y, w, c }) => [0, 110, 220].forEach((d) => disco(o, x, y, w * 0.7, `border:3px solid ${c};box-sizing:border-box`, [{ transform: 'scale(0)', opacity: 0.8 }, { transform: 'scale(1)', opacity: 0 }], 700, d)),
+    barrido: (o, { w, h, c }) => pieza(o, `inset:0;background:${c};transform-origin:left`, [{ transform: 'scaleX(0)', opacity: 0.35 }, { transform: 'scaleX(1)', opacity: 0.35, offset: 0.6 }, { transform: 'scaleX(1)', opacity: 0 }], 620),
+    brillo: (o, { w, h, c }) => { cruza(o, w, h, c, 70, 0.55, 560); cruza(o, w, h, c, 26, 0.55, 560, 110) },
+    anillo: (o, { w, h, b, r }) => {
+      o.style.padding = '4px'
+      o.style.webkitMask = 'linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)'; o.style.webkitMaskComposite = 'xor'; o.style.maskComposite = 'exclude'
+      const l = Math.hypot(w, h) + 40
+      pieza(o, `left:${w / 2 - l / 2}px;top:${h / 2 - l / 2}px;width:${l}px;height:${l}px;background:conic-gradient(transparent 0 40%,#fff 50%,${b} 60%,transparent 75%)`, [{ transform: 'rotate(0)', opacity: 1 }, { transform: 'rotate(400deg)', opacity: 1, offset: 0.8 }, { transform: 'rotate(500deg)', opacity: 0 }], 900)
+    },
+    pixel: (o, { w, h, c }) => { const t = 12; for (let i = 0; i < Math.min(60, (w * h) / 260); i++) pieza(o, `left:${Math.floor((R() * w) / t) * t}px;top:${Math.floor((R() * h) / t) * t}px;width:${t}px;height:${t}px;background:${c}`, [{ opacity: 0 }, { opacity: 0.8, offset: 0.2 }, { opacity: 0.8, offset: 0.5 }, { opacity: 0 }], 260, R() * 260) },
+    corte: (o, { w, h, c }) => {
+      const a = Math.atan2(h * 0.7, w)
+      pieza(o, `left:${-w * 0.1}px;top:${h / 2 - 1}px;width:${w * 1.2}px;height:3px;background:linear-gradient(90deg,transparent,#fff 30%,#fff 70%,transparent);box-shadow:0 0 10px #fff`, [{ transform: `rotate(${-a}rad) scaleX(0)`, opacity: 1 }, { transform: `rotate(${-a}rad) scaleX(1)`, opacity: 1, offset: 0.3 }, { transform: `rotate(${-a}rad) scaleX(1)`, opacity: 0 }], 620)
+      pieza(o, `inset:0;background:${c}`, [{ opacity: 0 }, { opacity: 0.3, offset: 0.35 }, { opacity: 0 }], 520)
+    },
+    glitch: (o, { r }) => { o.style.overflow = 'visible'; [['#25f4ee', -5], ['#fe2c55', 5]].forEach(([k, d]) => pieza(o, `inset:0;border:3px solid ${k};border-radius:${r}`, [{ transform: `translate(${d}px,${-d / 2}px)`, opacity: 1 }, { transform: `translate(${-d}px,${d / 2}px)`, opacity: 1 }, { transform: `translate(${d * 1.6}px,0)`, opacity: 1 }, { transform: 'none', opacity: 0 }], 420)) },
+    sello: (o, { r, b }) => { o.style.overflow = 'visible'; pieza(o, `inset:-7px;border:3px double ${b};border-radius:calc(${r} + 7px)`, [{ transform: 'scale(1.5) rotate(-7deg)', opacity: 0 }, { transform: 'scale(.97) rotate(-1deg)', opacity: 1, offset: 0.4 }, { transform: 'none', opacity: 1, offset: 0.75 }, { transform: 'scale(1.04)', opacity: 0 }], 760) },
+    ecualizador: (o, { w, h, c }) => { const n = Math.max(6, Math.round(w / 14)); for (let i = 0; i < n; i++) pieza(o, `left:${(i * w) / n + 2}px;bottom:0;width:${w / n - 4}px;height:100%;background:${c};transform-origin:bottom`, [{ transform: 'scaleY(0)', opacity: 0.45 }, { transform: `scaleY(${0.3 + R() * 0.7})`, opacity: 0.45 }, { transform: `scaleY(${0.1 + R() * 0.4})`, opacity: 0.45 }, { transform: `scaleY(${0.3 + R() * 0.7})`, opacity: 0.45 }, { transform: 'scaleY(0)', opacity: 0 }], 720) },
+    ruta: (o, { w, h, c }) => {
+      pieza(o, `left:0;bottom:5px;width:100%;height:3px;background:repeating-linear-gradient(90deg,${c} 0 9px,transparent 9px 16px);clip-path:inset(0)`, [{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0)', opacity: 1, offset: 0.7 }, { clipPath: 'inset(0)', opacity: 0 }], 700)
+      pieza(o, `left:-6px;bottom:1px;width:11px;height:11px;border-radius:50%;background:${c}`, [{ transform: 'none', opacity: 1 }, { transform: `translateX(${w}px)`, opacity: 1 }], 490)
+    },
+    hielo: (o, { x, y }) => { pieza(o, 'inset:0;border-radius:inherit;box-shadow:inset 0 0 22px 9px #fff', [{ opacity: 0 }, { opacity: 0.95, offset: 0.35 }, { opacity: 0 }], 900); for (let i = 0; i < 6; i++) pieza(o, `left:${x}px;top:${y - 1}px;width:90px;height:2px;background:linear-gradient(90deg,#fff,transparent);transform-origin:left`, [{ transform: `rotate(${i * 60 + 15}deg) scaleX(0)`, opacity: 1 }, { transform: `rotate(${i * 60 + 15}deg) scaleX(1)`, opacity: 0 }], 620) },
+    neon: (o, { r, b }) => { o.style.overflow = 'visible'; pieza(o, `inset:0;border-radius:${r};box-shadow:0 0 0 2px #fff,0 0 18px 6px ${b},0 0 46px 14px ${b}`, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.2, offset: 0.22 }, { opacity: 1, offset: 0.34 }, { opacity: 0 }], 820) },
+    tinta: (o, { x, y, h, c }) => { for (let i = 0; i < 7; i++) { const l = h * (0.35 + R() * 0.7); disco(o, x + (R() - 0.5) * h * 2.4, y + (R() - 0.5) * h, l, `background:${c};filter:blur(3px)`, [{ transform: 'scale(0)', opacity: 0.42 }, { transform: 'scale(1)', opacity: 0.3, offset: 0.5 }, { transform: 'scale(1.25)', opacity: 0 }], 780, i * 35) } },
+    abanico: (o, { w, h, c }) => { for (let i = 0; i < 9; i++) pieza(o, `left:${w / 2 - 1.5}px;bottom:-4px;width:3px;height:${w * 0.62}px;background:${c};transform-origin:bottom`, [{ transform: 'rotate(-90deg)', opacity: 0.6 }, { transform: `rotate(${-80 + i * 20}deg)`, opacity: 0.6, offset: 0.55 }, { transform: `rotate(${-80 + i * 20}deg)`, opacity: 0 }], 760) },
+    confeti: (o, { x, y, b }) => { o.style.overflow = 'visible'; for (let i = 0; i < 16; i++) { const a = R() * 6.28, d = 34 + R() * 52; pieza(o, `left:${x - 4}px;top:${y - 4}px;width:9px;height:${i % 2 ? 9 : 5}px;border-radius:${i % 3 ? 2 : 9}px;background:${[b, '#16132a', '#e8325a', '#ff9f1c'][i % 4]}`, [{ transform: 'scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d - 16}px) rotate(${R() * 300}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(${Math.cos(a) * d * 1.2}px,${Math.sin(a) * d + 26}px) rotate(${R() * 600}deg)`, opacity: 0 }], 820) } },
+    petalos: (o, { x, y }) => { o.style.overflow = 'visible'; for (let i = 0; i < 12; i++) { const a = R() * 6.28, d = 28 + R() * 46; pieza(o, `left:${x - 6}px;top:${y - 6}px;width:12px;height:12px;border-radius:100% 8% 100% 40%;background:${i % 2 ? '#f7b6c8' : '#ee8fab'}`, [{ transform: 'scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d - 14}px) rotate(${R() * 260}deg)`, opacity: 1, offset: 0.45 }, { transform: `translate(${Math.cos(a) * d * 1.3 + 14}px,${Math.sin(a) * d + 38}px) rotate(${R() * 520}deg)`, opacity: 0 }], 1050) } },
+  }
+  // Cómo se hunde el botón al apoyar el dedo.
+  const PULSA = { sello: ['rotate', '0deg', '-2.5deg'], corte: ['rotate', '0deg', '2deg'], pixel: ['translate', '0 0', '3px 3px'], glitch: ['translate', '0 0', '-3px 0'], ruta: ['translate', '0 0', '5px 0'], abanico: ['translate', '0 0', '0 3px'], barrido: ['translate', '0 0', '0 3px'] }[E] || ['scale', '1', '.94']
+
+  const opaco = (c) => !/^(transparent|rgba\(.*, 0\))$/.test(c)
+  const boton = (t) => {
+    const e = t && t.closest && t.closest('a,button,[role=button],summary')
+    if (!e || e.disabled || e.closest('.leaflet-marker-pane,.maplibregl-canvas-container,[data-sin-toque]')) return null
+    const r = e.getBoundingClientRect()
+    if (r.height < 26 || r.height > 130 || r.width < 34) return null
+    const s = getComputedStyle(e)
+    return opaco(s.backgroundColor) || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0 ? { e, r, s } : null
+  }
+  const capa = ({ r, s }) => {
+    const o = document.createElement('div')
+    o.setAttribute('aria-hidden', 'true')
+    o.style.cssText = `position:absolute;left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;border-radius:${s.borderRadius};overflow:hidden;box-sizing:border-box;pointer-events:none;z-index:2147483000;direction:ltr;contain:layout`
+    // <html> y no <body>: hay webs con el body en position relative o con transform.
+    document.documentElement.append(o)
+    setTimeout(() => o.remove(), 1400)
+    return o
+  }
+  const pinta = (b, x, y, cual) => {
+    const { r, s } = b, bg = opaco(s.backgroundColor) ? s.backgroundColor : s.color
+    try { (EFECTOS[cual] || EFECTOS.onda)(capa(b), { x, y, w: r.width, h: r.height, c: s.color, b: bg, r: s.borderRadius }) } catch (_) { /* un efecto nunca rompe la página */ }
+  }
+
+  let bajo = null
+  addEventListener('pointerdown', (ev) => {
+    const b = boton(ev.target)
+    if (!b || !CSS.supports('scale', '1')) return
+    bajo = b.e.animate({ [PULSA[0]]: [PULSA[1], PULSA[2]] }, { duration: 110, easing: 'ease-out', fill: 'forwards' })
+  }, { passive: true, capture: true })
+  const suelta = () => {
+    if (!bajo) return
+    const e = bajo.effect.target
+    bajo.cancel(); bajo = null
+    e.animate({ [PULSA[0]]: [PULSA[2], PULSA[0] === 'scale' ? '1.035' : PULSA[1], PULSA[1]] }, { duration: 320, easing: 'ease-out' })
+  }
+  ;['pointerup', 'pointercancel', 'blur'].forEach((n) => addEventListener(n, suelta, { passive: true, capture: true }))
+  addEventListener('click', (ev) => {
+    const b = boton(ev.target)
+    if (!b) return
+    const dedo = ev.detail && ev.clientX
+    pinta(b, dedo ? ev.clientX - b.r.left : b.r.width / 2, dedo ? ev.clientY - b.r.top : b.r.height / 2, E)
+    if (ev.pointerType === 'touch' && navigator.vibrate) navigator.vibrate(8)
+  }, { passive: true, capture: true })
+
+  // Saludo: la primera vez que un botón principal entra en pantalla le cruza un brillo.
+  if (!('IntersectionObserver' in window)) return
+  let libre = 0
+  const io = new IntersectionObserver((es) => es.forEach((x) => {
+    if (!x.isIntersecting) return
+    io.unobserve(x.target)
+    const espera = Math.max(0, libre - Date.now()) + 260
+    libre = Date.now() + espera + 420
+    setTimeout(() => {
+      const b = boton(x.target)
+      if (!b || b.r.width < 120 || !opaco(b.s.backgroundColor)) return
+      const enc = document.elementFromPoint(b.r.left + b.r.width / 2, b.r.top + b.r.height / 2)
+      if (enc && x.target.contains(enc)) cruza(capa(b), b.r.width, b.r.height, b.s.color, 60, 0.4, 700)
+    }, espera)
+  }), { threshold: 0.95 })
+  const mira = () => [...document.querySelectorAll('main a,main button')].filter(boton).slice(0, 30).forEach((e) => io.observe(e))
+  if (document.readyState === 'complete') setTimeout(mira, 900); else addEventListener('load', () => setTimeout(mira, 900), { once: true })
+})()
+</script>
 </head>
 <body>
 <div class="wrap">
